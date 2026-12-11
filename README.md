@@ -145,7 +145,7 @@ imt-启动.cmd
 ## 📂 目录结构
 
 ```
-imt-manager/
+IMT/
 ├─ imt-启动.cmd        # Windows 启动器（GBK 编码）
 ├─ imt-启动.sh         # Linux 启动器（默认开启访问密码）
 ├─ main.py             # 程序入口
