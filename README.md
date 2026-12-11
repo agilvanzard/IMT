@@ -74,6 +74,14 @@
   <sub>多账号订单列表：订单号 / 下单时间 / 配送方式 / 商品 / 数量 / 金额 / 门店 / 状态，一键查看详情与操作（图中号码均为演示假数据）</sub>
 </p>
 
+### 订单详情
+
+<p align="center">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-7-order-detail.png" width="640" alt="订单详情">
+  <br>
+  <sub>订单详情：商品 / 金额 / 收货信息 / 自提点 / 下单·支付·提货时间，支持电子发票、电子销售单、查看物流（图中姓名、手机号、地址、订单号、时间均为演示假数据）</sub>
+</p>
+
 ### 远程添加账号（手机端）
 
 <p align="center">
