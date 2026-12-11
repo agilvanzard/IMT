@@ -1,7 +1,7 @@
 # iMT 管理器 · i茅台多账号管理工具
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/imt-manager/releases/download/v6.5/shot-1-main.png" width="820" alt="iMT 管理器主界面">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-1-main.png" width="820" alt="iMT 管理器主界面">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 ### 首次启动 · 免责声明
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/imt-manager/releases/download/v6.5/shot-1-main.png" width="780" alt="首次启动免责声明">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-1-main.png" width="780" alt="首次启动免责声明">
   <br>
   <sub>首次打开需阅读并同意免责声明（保存在浏览器 localStorage，只需一次）</sub>
 </p>
@@ -45,7 +45,7 @@
 ### 功能介绍页
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/imt-manager/releases/download/v6.5/shot-3-features.png" width="780" alt="功能介绍页">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-3-features.png" width="780" alt="功能介绍页">
   <br>
   <sub>内置功能介绍页，离线可查所有模块用法</sub>
 </p>
@@ -53,7 +53,7 @@
 ### Linux 部署 · 访问密码
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/imt-manager/releases/download/v6.5/shot-2-login.png" width="620" alt="首次设置访问密码">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-2-login.png" width="620" alt="首次设置访问密码">
   <br>
   <sub>Linux 启动脚本默认开启访问密码：首次设置，之后 admin + 密码登录</sub>
 </p>
@@ -61,7 +61,7 @@
 ### 订单物流批量查询
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/imt-manager/releases/download/v6.5/shot-5-logistics.png" width="780" alt="订单物流批量查询">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-5-logistics.png" width="780" alt="订单物流批量查询">
   <br>
   <sub>多账号批量查询物流，支持顺丰单号与完整轨迹</sub>
 </p>
@@ -69,7 +69,7 @@
 ### 远程添加账号（手机端）
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/imt-manager/releases/download/v6.5/shot-4-remote.png" width="460" alt="远程添加账号">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-4-remote.png" width="460" alt="远程添加账号">
   <br>
   <sub>电脑生成链接/二维码，手机打开即可五步添加账号，结果自动同步回电脑</sub>
 </p>
