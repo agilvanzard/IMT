@@ -1,0 +1,261 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>查询订单物流信息</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: "Microsoft YaHei", sans-serif; background:#f5f7fa; padding:20px; }
+.header { display:flex; align-items:center; gap:15px; margin-bottom:20px; flex-wrap:wrap; }
+h1 { font-size:22px; color:#333; }
+.stats { display:flex; gap:12px; margin:0 20px; }
+.stat-card { background:white; padding:8px 16px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.06); font-size:13px; }
+.stat-card b { font-size:16px; margin-right:4px; }
+.stat-total b { color:#333; }
+.stat-online b { color:#2e7d32; }
+.stat-expired b { color:#f57c00; }
+.stat-kicked b { color:#c62828; }
+.btn-gradient {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color:white; border:none; padding:9px 22px; border-radius:25px;
+  font-size:14px; cursor:pointer; transition:all 0.3s;
+  box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+}
+.btn-gradient:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(102,126,234,0.6); }
+.btn-gradient:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+.btn-green {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  color:white; border:none; padding:9px 22px; border-radius:25px;
+  font-size:14px; cursor:pointer; transition:all 0.3s;
+  box-shadow: 0 4px 15px rgba(17,153,142,0.4);
+}
+.btn-green:hover { transform:translateY(-2px); }
+select.filter {
+  padding:8px 16px; border-radius:20px; border:1px solid #d0d5e0;
+  font-size:14px; background:white; cursor:pointer; outline:none;
+}
+.progress-wrap { width:100%; margin-top:10px; }
+.progress-bar { height:10px; background:#e0e4f0; border-radius:5px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,#667eea,#764ba2); width:0%; transition:width 0.3s; }
+.progress-text { font-size:13px; color:#666; margin-top:5px; }
+.table-wrap { background:white; border-radius:12px; box-shadow:0 2px 12px rgba(0,0,0,0.08); overflow:auto; height: calc(100vh - 340px); min-height: 400px; }
+table { width:100%; border-collapse:collapse; min-width:1400px; }
+th { background:#f8f9fc; padding:12px 10px; text-align:left; font-size:13px; color:#555; border-bottom:2px solid #eef0f5; white-space:nowrap; position:sticky; top:0; z-index:10; }
+td { padding:12px 10px; font-size:13px; color:#333; border-bottom:1px solid #f0f2f5; }
+tr:hover td { background:#f8f9ff; }
+.tag { padding:3px 10px; border-radius:12px; font-size:12px; font-weight:500; }
+.tag-signed { background:#e6f7e6; color:#2e7d32; }
+.tag-shipping { background:#fff3e0; color:#ef6c00; }
+.tag-pending { background:#f3e5f5; color:#7b1fa2; }
+.tag-fail { background:#ffebee; color:#c62828; }
+.loading { text-align:center; padding:40px; color:#999; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🚚 查询订单物流信息</h1>
+  <div class="stats" id="stats">
+    <div class="stat-card stat-total">总账号数 <b id="sTotal">-</b></div>
+  </div>
+</div>
+<div style="margin-bottom:15px; background:white; padding:15px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+  <label style="font-size:14px; color:#555; margin-bottom:8px; display:block;">输入要查询的手机号（一行一个，支持批量粘贴）：</label>
+  <textarea id="mobileList" rows="4" style="width:100%; padding:10px; border:1px solid #d0d5e0; border-radius:8px; font-size:13px; outline:none; resize:vertical;" placeholder="例如：&#10;13800138000&#10;139001390000"></textarea>
+  <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center;">
+    <button class="btn-gradient" id="btnQuery" onclick="queryAll()">开始查询订单</button>
+    <button class="btn-green" onclick="retryFailed()">重试失败账号</button>
+    <button class="btn-green" onclick="exportCSV()">导出当前数据</button>
+    <select class="filter" id="filterSel" onchange="renderTable()">
+      <option value="all">全部状态</option>
+      <option value="pending">待发货</option>
+      <option value="shipping">运输中</option>
+      <option value="signed">已签收</option>
+      <option value="cancelled">已取消</option>
+    </select>
+    <span id="startTip" style="margin-left:10px; font-size:13px; color:#666;"></span>
+    <input type="text" id="proxyInput" value="" style="display:none;">
+  </div>
+</div>
+</div>
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+  <div class="progress-text" id="ptext">就绪</div>
+</div>
+<div class="table-wrap" style="margin-top:15px;">
+  <table>
+    <thead>
+      <tr>
+        <th>序号</th><th>账号</th><th>顺丰单号</th><th>收货手机号</th><th>收件人</th>
+        <th>包裹状态</th><th>数量</th><th>寄托物</th><th>收货地址</th><th>物流信息</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="10" class="loading">点击上方按钮开始查询</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+let allResults = [];
+let pollTimer = null;
+async function loadStats() {
+  try {
+    const r = await fetch('/api/order_logistics/stats');
+    const d = await r.json();
+    document.getElementById('sTotal').textContent = d.total || 0;
+  } catch(e) { console.error(e); }
+}
+async function queryAll() {
+  const btn = document.getElementById('btnQuery');
+  const tbody = document.getElementById('tbody');
+  const pfill = document.getElementById('pfill');
+  const ptext = document.getElementById('ptext');
+  const mobiles = document.getElementById('mobileList').value.trim();
+  if (!mobiles) {
+    alert('请先输入要查询的手机号（一行一个）');
+    return;
+  }
+  // 限制一次最多查询50个账号，避免后台卡顿
+  const mobileList = mobiles.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  if (mobileList.length > 50) {
+    alert(`一次最多只能查询50个账号，当前输入了 ${mobileList.length} 个，请分批查询`);
+    return;
+  }
+  btn.disabled = true; btn.textContent = '查询中...';
+  tbody.innerHTML = '<tr><td colspan="10" class="loading">正在启动查询...</td></tr>';
+  try {
+    const proxy = document.getElementById('proxyInput').value.trim();
+    const mobiles = document.getElementById('mobileList').value.trim();
+    const res = await fetch('/api/order_logistics/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({proxy: proxy, mobiles: mobiles})});
+    const data = await res.json();
+    if (!data.ok) { alert(data.msg || '启动失败'); btn.disabled=false; btn.textContent='开始查询订单'; return; }
+    if (data.proxy_pool_size !== undefined) {
+      document.getElementById('startTip').textContent = `✅ 查询已启动，共 ${data.total} 个账号，加载代理 ${data.proxy_pool_size} 个`;
+    }
+    const total = data.total;
+    pollTimer = setInterval(async () => {
+      const r = await fetch('/api/order_logistics/progress');
+      const p = await r.json();
+      pfill.style.width = (p.done/p.total*100).toFixed(1) + '%';
+      ptext.textContent = `已完成 ${p.done} / ${p.total}`;
+      if (!p.running) {
+        clearInterval(pollTimer);
+        allResults = p.results || [];
+        renderTable();
+        btn.disabled=false; btn.textContent='开始查询订单';
+      }
+    }, 800);
+  } catch(e) {
+    alert('请求失败: ' + e.message);
+    btn.disabled=false; btn.textContent='开始查询订单';
+  }
+}
+async function retryFailed() {
+  const failed = allResults.filter(i => !i.ok);
+  if (failed.length === 0) { alert('没有查询失败的账号'); return; }
+  const btn = document.getElementById('btnQuery');
+  const pfill = document.getElementById('pfill');
+  const ptext = document.getElementById('ptext');
+  btn.disabled = true; btn.textContent = '重试中...';
+  try {
+    const proxy = document.getElementById('proxyInput').value.trim();
+    const mobiles = failed.map(i => i.mobile).join('\n');
+    const res = await fetch('/api/order_logistics/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({proxy: proxy, mobiles: mobiles})});
+    const data = await res.json();
+    if (!data.ok) { alert(data.msg || '启动失败'); btn.disabled=false; btn.textContent='开始查询订单'; return; }
+    const total = data.total;
+    pollTimer = setInterval(async () => {
+      const r = await fetch('/api/order_logistics/progress');
+      const p = await r.json();
+      pfill.style.width = (p.done/p.total*100).toFixed(1) + '%';
+      ptext.textContent = `重试中 ${p.done} / ${p.total}`;
+      if (!p.running) {
+        clearInterval(pollTimer);
+        // 合并结果：新结果成功的替换旧的失败记录，保留原来成功的
+        const newResults = p.results || [];
+        const successMap = {};
+        newResults.forEach(item => { if (item.ok) successMap[item.mobile] = item; });
+        allResults = allResults.map(item => {
+          if (successMap[item.mobile]) return successMap[item.mobile];
+          return item;
+        });
+        // 把新查询里仍然失败的也更新一下错误信息
+        const failMap = {};
+        newResults.forEach(item => { if (!item.ok) failMap[item.mobile] = item; });
+        allResults = allResults.map(item => {
+          if (failMap[item.mobile]) return failMap[item.mobile];
+          return item;
+        });
+        renderTable();
+        btn.disabled=false; btn.textContent='开始查询订单';
+        alert(`重试完成，成功 ${newResults.filter(i=>i.ok).length} 个，失败 ${newResults.filter(i=>!i.ok).length} 个`);
+      }
+    }, 800);
+  } catch(e) {
+    alert('请求失败: ' + e.message);
+    btn.disabled=false; btn.textContent='开始查询订单';
+  }
+}
+function getStatus(item) {
+  if (!item.ok) return 'fail';
+  const track = (item.track || '').trim();
+  const status = (item.status || '').trim();
+  const msg = (item.msg || '').trim();
+  // 已取消订单
+  if (status.includes('取消') || msg.includes('取消')) return 'cancelled';
+  // 没有任何物流轨迹内容，就是待发货
+  if (!track || track.length < 5) return 'pending';
+  if (track.includes('签收') || status.includes('签收')) return 'signed';
+  return 'shipping';
+}
+function renderTable() {
+  const f = document.getElementById('filterSel').value;
+  const tbody = document.getElementById('tbody');
+  let list = allResults;
+  if (f === 'pending') list = list.filter(i => getStatus(i) === 'pending');
+  if (f === 'shipping') list = list.filter(i => getStatus(i) === 'shipping');
+  if (f === 'signed') list = list.filter(i => getStatus(i) === 'signed');
+  if (f === 'cancelled') list = list.filter(i => getStatus(i) === 'cancelled');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">暂无数据</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map((item, i) => {
+    const st = getStatus(item);
+    let tag;
+    if (!item.ok) tag = `<span class="tag tag-fail">${item.msg}</span>`;
+    else if (st === 'signed') tag = `<span class="tag tag-signed">已签收</span>`;
+    else if (st === 'pending') tag = `<span class="tag tag-pending">待发货</span>`;
+    else if (st === 'cancelled') tag = `<span class="tag" style="background:#fde8e8;color:#dc3545;">已取消</span>`;
+    else tag = `<span class="tag tag-shipping">运输中</span>`;
+    return `<tr style="white-space:nowrap;">
+      <td>${i+1}</td><td>${item.mobile}</td><td>${item.waybill||'-'}</td>
+      <td>${item.receiver_phone||'-'}</td><td>${item.receiver||'-'}</td>
+      <td>${tag}</td>
+      <td>${item.qty||'-'}</td><td>${item.goods||'-'}</td>
+      <td>${item.address||'-'}</td><td>${item.track||'-'}</td>
+    </tr>`;
+  }).join('');
+}
+function exportCSV() {
+  if (allResults.length === 0) { alert('暂无数据可导出'); return; }
+  const f = document.getElementById('filterSel').value;
+  let list = allResults;
+  if (f === 'pending') list = list.filter(i => getStatus(i) === 'pending');
+  if (f === 'shipping') list = list.filter(i => getStatus(i) === 'shipping');
+  if (f === 'signed') list = list.filter(i => getStatus(i) === 'signed');
+  if (f === 'cancelled') list = list.filter(i => getStatus(i) === 'cancelled');
+  const header = ['序号','账号','顺丰单号','收货手机号','收件人','包裹状态','数量','寄托物','收货地址','物流信息'];
+  const rows = list.map((item,i) => [i+1, item.mobile, item.waybill||'', item.receiver_phone||'', item.receiver||'',
+    item.ok ? (getStatus(item)==='signed'?'已签收':(getStatus(item)==='pending'?'待发货':(getStatus(item)==='cancelled'?'已取消':'运输中'))) : item.msg, item.qty||'', item.goods||'', item.address||'', item.track||'']);
+  let csv = '\ufeff' + header.join(',') + '\n' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `订单物流_${new Date().toLocaleDateString()}.csv`;
+  a.click();
+}
+loadStats();
+</script>
+</body>
+</html>
+

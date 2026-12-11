@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iMT 6.5 账号管理</title>
+<link rel="stylesheet" href="style.css">
+<script>
+  // ========== 外部系统链接配置（以后改这里即可，不用翻按钮代码） ==========
+  // D1/D2 与主服务同机部署：跟随当前页面访问的主机名与协议，仅切换端口。
+  // 本机测试为 127.0.0.1，服务器部署为服务器公网 IP/域名，无需改代码。
+  var _sfHost = window.location.hostname;
+  var _sfProto = window.location.protocol.replace(':', ''); // http / https
+  var JZ_URL = "";   // 记账系统地址（按需填写，留空则不启用）
+</script>
+<script src="region4.js"></script>
+</head>
+<body>
+<style>
+/* 加大账号卡片勾选框 */
+.acc-select-cb {
+  width: 20px !important;
+  height: 20px !important;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+</style>
+<!-- 免责声明弹窗 -->
+<div id="disclaimerModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div style="background:white;width:90%;max-width:500px;border-radius:12px;padding:30px;box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+    <h2 style="margin-top:0;color:#c62828;">⚠️ 免责声明</h2>
+    <div style="font-size:14px;line-height:1.8;color:#333;margin:20px 0;max-height:300px;overflow-y:auto;">
+      1. 本工具为个人开发的账号管理辅助工具，通过 i茅台 平台的公开接口实现账号管理功能，非官方产品。<br>
+      2. 使用本工具产生的一切风险（包括但不限于账号安全、交易风险及由此引发的任何纠纷与损失等）均由使用者自行承担，与工具开发者无关。<br>
+      3. 请勿利用本工具从事任何违反平台用户协议规则、法律法规的活动，违规后果自负。<br>
+      4. 用户使用本工具即代表已阅读并同意本声明，继续使用视为接受全部条款。
+    </div>
+    <button onclick="agreeDisclaimer()" style="width:100%;padding:12px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);color:white;border:none;border-radius:8px;font-size:16px;cursor:pointer;">我已阅读并同意</button>
+  </div>
+</div>
+<script>
+// 首次打开弹出免责声明
+if(!localStorage.getItem('disclaimer_agreed') && location.search.indexOf('nodisclaimer') < 0){
+  document.getElementById('disclaimerModal').style.display = 'flex';
+}
+function agreeDisclaimer(){
+  localStorage.setItem('disclaimer_agreed', '1');
+  document.getElementById('disclaimerModal').style.display = 'none';
+}
+</script>
+
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div style="font-size:28px;font-weight:700;background:linear-gradient(135deg,#06b6d4,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px;text-align:center;padding:15px 0;border-bottom:1px solid #e4e7ed;margin-bottom:15px;">iMT <span style="font-size:16px">6.5</span></div>
+    <div id="sidebarResize" style="position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;background:transparent;z-index:100;"></div>
+    
+    <div class="sidebar-stats" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div class="sidebar-stat" data-status="" onclick="selectStatus('')" style="cursor:pointer;" title="点击只看全部账号"><b id="statTotal">0</b><span>总账号</span></div>
+      <div class="sidebar-stat ok" data-status="valid" onclick="selectStatus('valid')" style="cursor:pointer;" title="点击只看在线账号"><b id="statValid">0</b><span>在线</span></div>
+      <div class="sidebar-stat" style="background:#fff7ed;color:#ea580c;cursor:pointer;" data-status="no_realname" onclick="selectStatus('no_realname')" title="点击只看未实名账号"><b id="statNoRealname">0</b><span>未实名</span></div>
+      <div class="sidebar-stat" style="background:#fef2f2;color:#dc2626;cursor:pointer;" data-status="kicked" onclick="selectStatus('kicked')" title="点击只看已顶号账号"><b id="statKicked">0</b><span>已顶号</span></div>
+      <div class="sidebar-stat cancelled" data-status="cancelled" onclick="selectStatus('cancelled')" style="cursor:pointer;" title="点击只看已注销账号"><b id="statCancelled">0</b><span>已注销</span></div>
+      <div class="sidebar-stat off" data-status="expired" onclick="selectStatus('expired')" style="cursor:pointer;" title="点击只看已过期账号"><b id="statExpired">0</b><span>已过期</span></div>
+    </div>
+
+    <div class="sidebar-search">
+      <textarea id="searchInput" placeholder="搜索手机号（每行一个，支持批量搜索）" rows="3" oninput="debounceSearch()"></textarea>
+    </div>
+
+    <div class="sidebar-groups">
+      <div class="groups-header">
+        <span>账号分组</span>
+        <button class="group-add-btn" id="btnAddGroup" title="新建分组">+</button>
+      </div>
+      <div class="groups-list" id="groupsList">
+        <button class="group-item active" data-group="__all__">📁 全部账号 <span class="group-count" id="countAll">0</span></button>
+        <button class="group-item" data-group="__ungrouped__">📂 未分组 <span class="group-count" id="countUngrouped">0</span></button>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="account-manage-wrap">
+        <button class="nav-btn primary account-manage-toggle shanghao-nav-btn" id="btnAccountManage">
+          📋 账号管理 <span class="dropdown-arrow">▼</span>
+        </button>
+        <div class="account-manage-dropdown" id="accountManageDropdown">
+          <button class="nav-btn" id="btnBatchOps" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(240,147,251,0.5);box-shadow:0 0 12px rgba(240,147,251,0.3);">⚡ 批量操作</button>
+          <button class="nav-btn" id="btnImport" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(79,172,254,0.5);box-shadow:0 0 12px rgba(79,172,254,0.3);">📥 导入账号</button>
+          <button class="nav-btn" id="btnExport" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(67,233,123,0.5);box-shadow:0 0 12px rgba(67,233,123,0.3);">📤 导出token</button>
+          <button class="nav-btn danger" id="btnCleanExpired" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#c62828;border:1px solid rgba(198,40,40,0.5);box-shadow:0 0 12px rgba(198,40,40,0.3);">🗑 删除过期/注销</button>
+        </div>
+      </div>
+
+    <div class="sidebar-shanghao">
+      <button class="nav-btn shanghao-nav-btn" id="btnAdd" style="background:linear-gradient(135deg,#11998e,#38ef7d);color:white;border:none;box-shadow:0 0 12px rgba(17,153,142,0.4);">＋ 添加账号</button>
+      <button class="nav-btn shanghao-nav-btn" id="btnSelectAll" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(102,126,234,0.5);box-shadow:0 0 12px rgba(102,126,234,0.3);">✅ 全选账号</button>
+      <button class="nav-btn shanghao-nav-btn" id="btnRemote" onclick="showRemoteLink('remote')" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(255,110,127,0.5);box-shadow:0 0 12px rgba(255,110,127,0.3);"> 📱 远程登录</button>
+      <button class="nav-btn shanghao-nav-btn" onclick="window.open('order_logistics.html')" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(11,163,96,0.5);box-shadow:0 0 12px rgba(11,163,96,0.3);">🚚 订单物流</button>
+      <button class="nav-btn shanghao-nav-btn" id="btnProxy" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(79,172,254,0.5);box-shadow:0 0 12px rgba(79,172,254,0.3);">🌐 代理池设置</button>
+      <button class="nav-btn shanghao-nav-btn" id="btnRecycle" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(247,151,30,0.5);box-shadow:0 0 12px rgba(247,151,30,0.3);">♻️ 恢复账号</button>
+      <button class="nav-btn shanghao-nav-btn" id="btnRestoreBak" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(255,183,77,0.5);box-shadow:0 0 12px rgba(255,183,77,0.3);">💾 查看备份</button>
+      
+      <button class="nav-btn shanghao-nav-btn" id="btnViewMode" onclick="toggleViewMode()" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(156,39,176,0.5);box-shadow:0 0 12px rgba(156,39,176,0.3);">🔄 列表模式</button>
+      <button class="nav-btn shanghao-nav-btn" onclick="window.open('user_guide.html')" style="background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);color:#333;border:1px solid rgba(10,189,127,0.5);box-shadow:0 0 12px rgba(10,189,127,0.3);">📖 功能介绍</button>
+      <!-- 用户面板已移除（无登录/到期概念） -->
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="hint" id="globalHint"></div>
+
+    <!-- 账号列表页面 -->
+    <div id="pageAccounts">
+      <div class="card-grid" id="cardGrid"></div>
+      <div class="empty" id="emptyTip" style="display:none">
+        暂无账号，点击左侧「账号管理」登录账号。
+      </div>
+    </div>
+
+    </main>
+</div>
+
+<!-- 添加账号 / 登录 -->
+<div class="modal-mask" id="loginModal">
+  <div class="modal">
+    <h3>添加账号</h3>
+    <label>网络代理</label>
+    <select id="loginProxy">
+      <option value="__pool__" selected>代理池自动分配</option>
+    </select>
+    <div style="height:10px"></div>
+    <label>手机号</label>
+    <div class="row">
+      <input id="loginPhone" maxlength="11" placeholder="请输入 11 位手机号">
+      <button class="btn" id="btnSendCode">发送验证码</button>
+    </div>
+    <label>短信验证码</label>
+    <input id="loginCode" maxlength="8" placeholder="输入收到的验证码">
+    <div style="height:10px"></div>
+    <label>分组（登录后自动归入）</label>
+    <select id="loginGroup">
+      <option value="">未分组</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnDoLogin">登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- 公告弹框 -->
+<div class="modal-mask" id="announcementModal">
+  <div class="modal">
+    <h3 id="announcementTitle">系统公告</h3>
+    <div style="margin:15px 0">
+      <div style="font-size:12px;color:#909399;margin-bottom:10px" id="announcementDate"></div>
+      <div style="background:#f5f7fa;padding:15px;border-radius:6px;font-size:14px;color:#303133;line-height:1.8;max-height:300px;overflow-y:auto" id="announcementContent"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" data-close>我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- 批量改地址 -->
+<div class="modal-mask wide" id="batchAddrModal">
+  <div class="modal">
+    <h3>批量添加地址 <small id="baStepTitle">第一步：选择区域</small></h3>
+
+    <!-- 第一步：选择区域 -->
+    <div id="baStep1">
+      <div class="tip-text" style="margin-bottom:14px">先选省市区街道，下一步粘贴多账号地址：账号-收货人-手机号-详细地址</div>
+      <div class="grid4">
+        <div><label>省份</label><select id="baProv"></select></div>
+        <div><label>城市</label><select id="baCity"></select></div>
+        <div><label>区/县</label><select id="baDistrict"></select></div>
+        <div><label>街道/乡镇</label><select id="baTown"></select></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBaNext">下一步</button>
+      </div>
+    </div>
+
+    <!-- 第二步：粘贴地址 -->
+    <div id="baStep2" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px">每行格式：账号-收货人-手机号-详细地址</div>
+      <textarea id="baAddrList" rows="8" placeholder="13000000000-张三-13800000000-茅台镇示例路1号&#10;13100000000-李四-13800000000-仁怀市某某小区"></textarea>
+      <div class="tip-text" id="baParseTip" style="margin-top:8px"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btnBaPrev">上一步</button>
+        <button class="btn primary" id="btnBatchAddrSubmit">开始批量添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 批量操作账号 -->
+<div class="modal-mask wide" id="batchOpsModal">
+  <div class="modal">
+    <h3>批量操作</h3>
+    <div class="batch-tabs" style="display:flex;gap:4px;margin-bottom:16px;border-bottom:2px solid #e4e7ed;padding-bottom:0;overflow-x:auto;scrollbar-width:thin">
+      <button class="batch-tab active" data-tab="login" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid #409eff;margin-bottom:-2px;color:#409eff;font-weight:600">📋 批量登录</button>
+      <button class="batch-tab" data-tab="addr" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;color:#606266">📍 批量地址</button>
+      <button class="batch-tab" data-tab="realname" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;color:#606266">📝 批量实名</button>
+      <button class="batch-tab" data-tab="findid" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;color:#606266">🔍 批量找回</button>
+      <button class="batch-tab" data-tab="logout" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;color:#606266">🚪 批量注销</button>
+      <button class="batch-tab" data-tab="confirm" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;color:#606266">📦 批量收货</button>
+      <button class="batch-tab" data-tab="delete" style="padding:8px 12px;border:none;background:none;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;color:#606266">🗑️ 批量删除</button>
+    </div>
+
+    <!-- 批量登录选项卡 -->
+    <div class="batch-tab-content" id="batchTabLogin">
+      <div class="tip-text" style="margin-bottom:10px">每行一个手机号，逐个发验证码并登录</div>
+      <label>网络代理</label>
+      <select id="batchProxy">
+        <option value="__pool__" selected>代理池自动分配</option>
+      </select>
+      <div style="height:10px"></div>
+      <label>分组（登录后自动归入）</label>
+      <select id="batchGroup">
+        <option value="">未分组</option>
+      </select>
+      <div style="height:10px"></div>
+      <label>手机号列表（每行一个，支持 11 位手机号）</label>
+      <textarea id="batchPhones" rows="5" placeholder="186xxxxxxxx&#10;175xxxxxxxx&#10;189xxxxxxxx"></textarea>
+      <div style="height:10px"></div>
+      <label>批量验证码（粘贴：手机号-验证码，自动匹配并登录）</label>
+      <textarea id="batchCodes" rows="5" placeholder="186xxxxxxxx-123456&#10;175xxxxxxxx 654321&#10;189xxxxxxxx,111222"></textarea>
+      <div class="row">
+        <button class="btn primary" id="btnBatchSend">批量发验证码</button>
+        <button class="btn" id="btnBatchFillCodes">批量填充验证码并登录</button>
+        <button class="btn" id="btnBatchClear">清空</button>
+        <span class="tip-text" id="batchTip"></span>
+      </div>
+      <div id="batchList" style="margin-top:14px"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>关闭并刷新</button>
+      </div>
+    </div>
+
+    <!-- 批量地址选项卡 -->
+    <div class="batch-tab-content" id="batchTabAddr" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px">先选省市区街道，然后粘贴多账号：账号-收货人-手机号-详细地址</div>
+      <div class="grid4" style="margin-bottom:12px">
+        <div><label>省份</label><select id="boProv"></select></div>
+        <div><label>城市</label><select id="boCity"></select></div>
+        <div><label>区/县</label><select id="boDistrict"></select></div>
+        <div><label>街道/乡镇</label><select id="boTown"></select></div>
+      </div>
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px">
+        <label class="btn sm" style="cursor:pointer;margin:0">
+          📊 上传表格
+          <input type="file" id="boAddrFile" accept=".xlsx,.xls,.csv" style="display:none">
+        </label>
+        <span class="tip-text" id="boAddrFileName" style="font-size:12px;color:var(--muted)">支持 Excel(.xlsx/.xls) 和 CSV，表格列：账号、姓名、手机号、详细地址</span>
+      </div>
+      <textarea id="boAddrList" rows="6" placeholder="每行格式：账号-收货人-手机号-详细地址&#10;13000000000-张三-13800000000-茅台镇示例路1号&#10;13100000000-李四-13800000000-仁怀市某某小区"></textarea>
+      <div class="tip-text" id="boAddrTip" style="margin-top:8px"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBoAddrSubmit">开始批量添加地址</button>
+      </div>
+    </div>
+
+    <!-- 批量实名选项卡 -->
+    <div class="batch-tab-content" id="batchTabRealname" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px">粘贴格式：账号-姓名-身份证号（每行一个）</div>
+      <textarea id="boRealnameList" rows="8" placeholder="每行格式：账号-姓名-身份证号&#10;13000000000-张三-110101199001011234&#10;13100000000-李四-310101199203055678"></textarea>
+      <div class="tip-text" id="boRealnameTip" style="margin-top:8px"></div>
+      <div id="boRealnameResult" style="margin-top:12px;max-height:200px;overflow-y:auto;display:none">
+        <table style="width:100%;font-size:12px">
+          <thead><tr><th>账号</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody id="boRealnameResultBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBoRealnameSubmit">开始批量提交实名</button>
+      </div>
+    </div>
+
+    <!-- 批量找回选项卡 -->
+    <div class="batch-tab-content" id="batchTabFindid" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px">粘贴格式：账号-姓名-身份证号（每行一个）</div>
+      <textarea id="boFindidList" rows="8" placeholder="每行格式：账号-姓名-身份证号&#10;13000000000-张三-110101199001011234&#10;13100000000-李四-310101199203055678"></textarea>
+      <div class="tip-text" id="boFindidTip" style="margin-top:8px"></div>
+      <div id="boFindidResult" style="margin-top:12px;max-height:200px;overflow-y:auto;display:none">
+        <table style="width:100%;font-size:12px">
+          <thead><tr><th>账号</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody id="boFindidResultBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBoFindidSubmit">开始批量找回身份</button>
+      </div>
+    </div>
+
+    <!-- 批量注销选项卡 -->
+    <div class="batch-tab-content" id="batchTabLogout" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px">粘贴手机号（每行一个），提交后批量注销账号登录状态</div>
+      <textarea id="boLogoutList" rows="8" placeholder="每行一个手机号&#10;13000000000&#10;13100000000&#10;13200000000"></textarea>
+      <div class="tip-text" id="boLogoutTip" style="margin-top:8px"></div>
+      <div id="boLogoutResult" style="margin-top:12px;max-height:200px;overflow-y:auto;display:none">
+        <table style="width:100%;font-size:12px">
+          <thead><tr><th>账号</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody id="boLogoutResultBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBoLogoutSubmit">开始批量注销</button>
+      </div>
+    </div>
+
+    <!-- 批量收货选项卡 -->
+    <div class="batch-tab-content" id="batchTabConfirm" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px">粘贴手机号（每行一个），提交后自动确认账号中所有未收货的订单</div>
+      <textarea id="boConfirmList" rows="8" placeholder="每行一个手机号&#10;13000000000&#10;13100000000&#10;13200000000"></textarea>
+      <div class="tip-text" id="boConfirmTip" style="margin-top:8px"></div>
+      <div id="boConfirmResult" style="margin-top:12px;max-height:200px;overflow-y:auto;display:none">
+        <table style="width:100%;font-size:12px">
+          <thead><tr><th>账号</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody id="boConfirmResultBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBoConfirmSubmit">开始批量收货</button>
+      </div>
+    </div>
+
+    <!-- 批量删除选项卡 -->
+    <div class="batch-tab-content" id="batchTabDelete" style="display:none">
+      <div class="tip-text" style="margin-bottom:10px;color:#f56c6c">⚠️ 警告：删除后不可恢复！粘贴手机号（每行一个），提交后从本地删除账号</div>
+      <textarea id="boDeleteList" rows="8" placeholder="每行一个手机号&#10;13000000000&#10;13100000000&#10;13200000000"></textarea>
+      <div class="tip-text" id="boDeleteTip" style="margin-top:8px"></div>
+      <div id="boDeleteResult" style="margin-top:12px;max-height:200px;overflow-y:auto;display:none">
+        <table style="width:100%;font-size:12px">
+          <thead><tr><th>账号</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody id="boDeleteResultBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>取消</button>
+        <button class="btn primary" id="btnBoDeleteSubmit" style="background:#f56c6c">开始批量删除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导入账号 -->
+<div class="modal-mask" id="importModal">
+  <div class="modal">
+    <h3>导入账号</h3>
+    <label>账号串（---- 分隔，@@@ 分隔多个账号）</label>
+    <textarea id="importText" rows="8" placeholder="支持两种格式：
+
+【简化格式】手机号----Token----Cookie----@@@
+13800000000----eyJ0eXAi...----eyJ0eXAi...----@@@
+
+【完整格式】手机号----用户ID----Token----设备令牌----设备信息----UA----Cookie----分辨率----@@@"></textarea>
+    <div class="import-proxy-option">
+      <label style="margin-bottom:8px;display:block;">导入到分组：</label>
+      <select id="importGroup" style="width:100%;padding:8px;border:1px solid #dcdfe6;border-radius:6px;">
+        <option value="">未分组</option>
+      </select>
+      <div class="proxy-hint" style="margin-top:8px;">
+        💡 导入后自动从代理池给每个账号分配代理，需先在「代理池设置」中配置好代理API链接
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnDoImport">导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导出账号 -->
+<div class="modal-mask" id="exportModal">
+  <div class="modal export-modal" style="color:#333;max-width:850px;width:95%;">
+    <style>
+      #exportModal * { color: #333 !important; }
+      #exportModal .export-format-name, #exportModal .export-scope-name { font-weight:500; color:#222 !important; }
+      #exportModal .export-format-desc, #exportModal .export-scope-desc { color:#555 !important; }
+    </style>
+    <div class="export-header">
+      <div class="export-icon">📤</div>
+      <div>
+        <h3 style="margin:0"></h3>
+        <p style="margin:4px 0 0;font-size:30px;color:#909399">导出账号数据</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;margin:20px 0;">
+      <div class="export-section" style="margin:0;display:flex;gap:14px;align-items:flex-start;">
+        <div class="export-section-title" style="color:#222;font-weight:600;font-size:15px;">导出范围</div>
+        <div class="export-scope-options" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <label class="export-scope-item" onclick="document.querySelector('input[name=exportScope][value=all]').click()">
+            <input type="radio" name="exportScope" value="all" checked onchange="toggleExportScope()">
+            <div class="export-scope-content">
+              <div class="export-scope-icon">📋</div>
+              <div>
+                <div class="export-scope-name">全部账号</div>
+                <div class="export-scope-desc"></div>
+              </div>
+            </div>
+          </label>
+          <label class="export-scope-item" onclick="document.querySelector('input[name=exportScope][value=selected]').click()">
+            <input type="radio" name="exportScope" value="selected" onchange="toggleExportScope()">
+            <div class="export-scope-content">
+              <div class="export-scope-icon">✅</div>
+              <div>
+                <div class="export-scope-name">勾选的号</div>
+                <div class="export-scope-desc"> <span id="exportSelectedBadge" class="export-badge">0个</span></div>
+              </div>
+            </div>
+          </label>
+          <label class="export-scope-item" onclick="document.querySelector('input[name=exportScope][value=group]').click()">
+            <input type="radio" name="exportScope" value="group" onchange="toggleExportScope()">
+            <div class="export-scope-content">
+              <div class="export-scope-icon">📁</div>
+              <div>
+                <div class="export-scope-name">选择分组</div>
+                <div class="export-scope-desc"></div>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="export-section" style="margin:0;display:flex;gap:14px;align-items:flex-start;">
+        <div class="export-section-title" style="color:#222;font-weight:1000;font-size:15px;">导出格式</div>
+        <div class="export-format-options" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <label class="export-format-item">
+            <input type="radio" name="exportFormat" value="simple" checked>
+            <div>
+              <div class="export-format-name">简化格式</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+          <label class="export-format-item">
+            <input type="radio" name="exportFormat" value="full">
+            <div>
+              <div class="export-format-name">完整格式</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+          
+          <label class="export-format-item">
+            <input type="radio" name="exportFormat" value="json">
+            <div>
+              <div class="export-format-name">原JSON</div>
+              <div class="export-format-desc">全字段备份</div>
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="export-section" style="margin:0;display:flex;gap:14px;align-items:flex-start;">
+        <div class="export-section-title" style="color:#222;font-weight:600;font-size:15px;">文件格式</div>
+        <div class="export-format-options" style="display:flex;gap:12px;flex-wrap:wrap;">
+          <label class="export-format-item">
+            <input type="radio" name="fileFormat" value="csv" checked>
+            <div>
+              <div class="export-format-name">CSV表格</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+          <label class="export-format-item">
+            <input type="radio" name="fileFormat" value="txt">
+            <div>
+              <div class="export-format-name">TXT文本</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+          <label class="export-format-item">
+            <input type="radio" name="fileFormat" value="xlsx">
+            <div>
+              <div class="export-format-name">xlsx表格</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+          <label class="export-format-item" style="display:none">
+            <input type="radio" name="fileFormat" value="external_json" style="display:none">
+            <div>
+              <div class="export-format-name">原JSON</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+          <label class="export-format-item" style="display:none">
+            <input type="radio" name="fileFormat" value="external_json">
+            <div>
+              <div class="export-format-name">Isp格式</div>
+              <div class="export-format-desc"></div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+    <!-- 分组选择框 -->
+    <div id="exportGroupSelect" class="export-sub-option" style="display:none;width:100%;margin-bottom:16px;margin-left:0;">
+      <div style="max-height:200px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:6px;padding:8px;">
+        <div id="exportGroupList" style="display:grid;grid-template-columns:1fr;gap:6px;width:100%;"></div>
+      </div>
+      <div style="font-size:12px;color:#909399;margin-top:6px;">可勾选多个分组</div>
+    </div>
+    <!-- 外部JSON自定义字段 -->
+    <div id="exportExternalJsonBox" class="export-sub-option" style="display:none;width:100%;margin-bottom:16px;margin-left:0;">
+      <div style="border:1px solid #e0e0e0;border-radius:6px;padding:12px;background:#fafafa;">
+        <div style="font-size:13px;font-weight:600;color:#222;margin-bottom:10px;">请填写分组和备注（联系isp代理获取）</div>
+        <div class="grid2" style="gap:10px;">
+          <div>
+            <label style="font-size:12px;color:#555;">分组 group</label>
+            <input type="text" id="extGroup" placeholder="请填写分组" style="width:100%;margin-top:4px;padding:6px 8px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#333;font-size:13px;">
+          </div>
+          <div>
+            <label style="font-size:12px;color:#555;">子分组 sub_group</label>
+            <input type="text" id="extSubGroup" placeholder="请填写子分组" style="width:100%;margin-top:4px;padding:6px 8px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#333;font-size:13px;">
+          </div>
+        </div>
+        <div class="grid2" style="gap:10px;">
+          <div>
+            <label style="font-size:12px;color:#555;">备注 remark</label>
+            <input type="text" id="extRemark" placeholder="请填写备注" style="width:100%;margin-top:4px;padding:6px 8px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#333;font-size:13px;">
+          </div>
+          <div>
+            <label style="font-size:12px;color:#555;">标签 tags</label>
+            <input type="text" id="extTags" placeholder="请填写标签" style="width:100%;margin-top:4px;padding:6px 8px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#333;font-size:13px;">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnDoExport">开始导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 批量刷新进度遮罩弹框 -->
+<div id="refreshProgressMask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:999999;align-items:center;justify-content:center;">
+  <div style="width:420px;padding:24px;background:#fff;border-radius:12px;text-align:center;">
+    <h3 style="margin-top:0;">正在批量刷新账号状态</h3>
+    <p style="color:#909399;font-size:13px;margin:8px 0 20px;">刷新过程中请勿操作其他按钮</p>
+    <div style="width:100%;height:8px;background:#e0e0e0;border-radius:4px;overflow:hidden;margin:16px 0;">
+      <div id="refreshProgressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#667eea,#764ba2);transition:width 0.3s;"></div>
+    </div>
+    <div id="refreshProgressText" style="font-size:14px;color:#333;">已刷新 0 / 0 个账号</div>
+  </div>
+</div>
+
+
+<!-- 恢复账号（回收站） -->
+<div class="modal-mask" id="recycleModal">
+  <div class="modal" style="max-width:680px;width:95%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;">♻️ 恢复账号（回收站）</h3>
+      <button class="btn sm" id="btnRecyclePurgeAll" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:7px;padding:4px 12px;cursor:pointer;">清空回收站</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">这里列出被「删除」的账号，勾选后可恢复；已注销的账号恢复后也无法使用（平台侧已失效）</div>
+    <div id="recycleList" style="max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:6px;">
+      <div style="color:var(--muted);padding:20px;text-align:center">加载中...</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>关闭</button>
+      <button class="btn" id="btnRecycleRestore" style="background:#10b981;color:#fff;border:0;border-radius:8px;padding:7px 18px;cursor:pointer;">恢复选中</button>
+    </div>
+  </div>
+</div>
+
+<!-- 查看备份数据 -->
+<div class="modal-mask" id="restoreBakModal">
+  <div class="modal" style="max-width:700px;width:95%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;">💾 备份管理</h3>
+      <button class="btn sm" id="btnBakCreate" style="background:#6366f1;color:#fff;border:0;border-radius:7px;padding:6px 14px;cursor:pointer;">＋ 立即备份</button>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">选择备份文件可恢复账号数据（恢复前会自动保留当前数据）；也可下载到本地保存</div>
+    <div id="bakList" style="max-height:400px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 更改地址弹框 -->
+<div class="modal-mask" id="forceAddrModal">
+  <div class="modal" style="max-width:600px;width:95%;">
+    <h3 style="margin-bottom:12px;">⚡ 更改地址</h3>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:13px;color:var(--muted);">要修改的手机号（一行一个，批量）：</label>
+      <textarea id="faPhones" style="width:100%;height:100px;margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;" placeholder="13800138000&#10;13900139000"></textarea>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:13px;color:var(--muted);">收货人姓名：</label>
+      <input type="text" id="faName" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;" placeholder="收货人姓名">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:13px;color:var(--muted);">收货人手机号：</label>
+      <input type="text" id="faAddrMobile" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;" placeholder="收货手机号">
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:13px;color:var(--muted);">选择省市区街道：</label>
+      <div id="faRegion" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+        <select id="faProv" style="padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);"></select>
+        <select id="faCity" style="padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);"></select>
+        <select id="faDist" style="padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);"></select>
+        <select id="faTown" style="padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text);"></select>
+      </div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:13px;color:var(--muted);">详细地址（街道门牌号）：</label>
+      <input type="text" id="faDetail" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;" placeholder="例：XX小区XX栋XX单元XX室">
+    </div>
+    <div style="font-size:12px;color:#f56c6c;margin-bottom:12px;">⚠️ 此功能强制修改地址，仅用于账号被顶号后紧急改地址，请勿频繁使用</div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnForceAddrSubmit" style="background:#f56c6c;">提交修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 订单 -->
+<div class="modal-mask wide" id="orderModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;">订单列表 <small id="orderSub"></small></h3>
+      <button class="btn ghost" id="btnOrderCs" style="margin:0;">💬 在线客服</button>
+    </div>
+    <div class="order-list" id="orderList"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>关闭</button>
+      <button class="btn" id="btnOrderRefresh">刷新</button>
+    </div>
+  </div>
+</div>
+
+<!-- 订单详情 -->
+<div class="modal-mask wide" id="orderDetailModal">
+  <div class="modal">
+    <h3>订单详情 <small id="odSub"></small></h3>
+    <div class="od-body" id="odBody">加载中…</div>
+    <div class="modal-actions" id="odActions">
+      <button class="btn ghost" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 在线客服 -->
+<div class="modal-mask wide" id="csModal">
+  <div class="modal" style="height:80vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;">💬 在线客服 <small id="csSub"></small></h3>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" id="btnCsOfficial" style="margin:0;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:7px;padding:5px 12px;font-size:12px;cursor:pointer;">打开官方页面</button>
+        <button class="btn ghost" data-close style="margin:0;">关闭</button>
+      </div>
+    </div>
+    <iframe id="csFrame" style="flex:1;width:100%;border:1px solid #e8e8e8;border-radius:8px;background:#fff;" src="about:blank"></iframe>
+  </div>
+</div>
+
+<!-- 修改订单 -->
+<div class="modal-mask" id="orderEditModal">
+  <div class="modal">
+    <h3>修改订单 <small id="oeSub"></small></h3>
+    <div id="oeAddrBox">
+      <label>收货地址（仅可修改详细地址）</label>
+      <div class="grid4" style="margin-bottom:10px">
+        <div><label>省份</label><input id="oeProvName" readonly style="background:#f5f5f5"></div>
+        <div><label>城市</label><input id="oeCityName" readonly style="background:#f5f5f5"></div>
+        <div><label>区/县</label><input id="oeDistrictName" readonly style="background:#f5f5f5"></div>
+        <div><label>街道/乡镇</label><input id="oeTownName" readonly style="background:#f5f5f5"></div>
+      </div>
+      <label>详细地址</label>
+      <input id="oeAddress" placeholder="楼栋/门牌号等详细地址">
+      <input type="hidden" id="oeShipAddressId">
+      <input type="hidden" id="oeProvinceId">
+      <input type="hidden" id="oeCityId">
+      <input type="hidden" id="oeDistrictId">
+      <input type="hidden" id="oeTownId">
+      <input type="hidden" id="oeAddrName">
+      <input type="hidden" id="oeAddrMobile">
+      <input type="hidden" id="oeLongitude">
+      <input type="hidden" id="oeLatitude">
+    </div>
+    <div class="tip-text" id="oeTip"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnOeSubmit">提交修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 地址 -->
+<div class="modal-mask wide" id="addrModal">
+  <div class="modal">
+    <h3>收货地址 <small id="addrSub"></small></h3>
+    <div class="addr-list" id="addrList"></div>
+    <hr>
+    <h4 id="addrFormTitle">新增地址</h4>
+    <div class="grid2">
+      <div><label>收货人</label><input id="adName" placeholder="姓名"></div>
+      <div><label>手机号</label><input id="adMobile" maxlength="11" placeholder="收货手机号"></div>
+    </div>
+    <div class="grid4">
+      <div><label>省份</label><select id="adProv"></select></div>
+      <div><label>城市</label><select id="adCity"></select></div>
+      <div><label>区/县</label><select id="adDistrict"></select></div>
+      <div><label>街道/乡镇</label><select id="adTown"></select></div>
+    </div>
+    <div class="grid2">
+      <div><label>设为默认</label>
+        <select id="adDefault"><option value="1">是</option><option value="0">否</option></select>
+      </div>
+      <div></div>
+    </div>
+    <label>详细地址 <button type="button" onclick="randomAddr()" style="margin-left:10px;padding:2px 8px;font-size:12px;background:#10b981;color:white;border:none;border-radius:4px;cursor:pointer;">🎲 随机生成门牌号</button></label>
+    <input id="adAddress" placeholder="先输入小区名称，点按钮自动拼楼栋单元门牌号">
+    <input type="hidden" id="adShipId">
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>关闭</button>
+      <button class="btn primary" id="btnAddrSave">保存地址</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 账号信息 -->
+<div class="modal-mask" id="infoModal">
+  <div class="modal">
+    <h3>账号信息</h3>
+    <pre class="info-pre" id="infoPre"></pre>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 实名认证 -->
+<div class="modal-mask" id="realnameModal">
+  <div class="modal">
+    <h3>实名认证 <small id="rnSub"></small></h3>
+    <div class="tip-text" id="rnCur"></div>
+    <label>真实姓名（须与身份证一致）</label>
+    <input id="rnName" placeholder="请输入身份证上的姓名">
+    <label>身份证号（18 位）</label>
+    <input id="rnIdCode" maxlength="18" placeholder="请输入 18 位身份证号">
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnRnSubmit">提交认证</button>
+    </div>
+  </div>
+</div>
+
+<!-- 找回身份 -->
+<div class="modal-mask" id="findIdentityModal">
+  <div class="modal">
+    <h3>找回身份 <small id="fiSub"></small></h3>
+    <label>姓名</label>
+    <input id="fiName" placeholder="请输入真实姓名">
+    <label>身份证号</label>
+    <input id="fiIdCode" maxlength="18" placeholder="请输入 18 位身份证号">
+    <div class="tip-text" id="fiTip"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnFiSubmit">提交找回</button>
+    </div>
+  </div>
+</div>
+
+<!-- 物流信息 -->
+<div class="modal-mask wide" id="logisticsModal">
+  <div class="modal">
+    <h3>物流信息 <small id="lgSub"></small></h3>
+    <div class="od-body" id="lgBody">加载中…</div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 全局代理池设置 -->
+<div class="modal-mask" id="proxyModal">
+  <div class="modal">
+    <h3>代理池设置</h3>
+    <label>代理来源</label>
+    <select id="pxMode">
+      <option value="api">动态API提取链接（自动拉取）</option>
+    </select>
+    <div id="pxApiBox">
+      <label>代理提取 API 链接（GET 返回 ip:port 文本或 JSON 均可）</label>
+      <input id="pxApiUrl" placeholder="http://代理商提供的提取链接?数量=...">
+      <div class="row" style="gap:8px">
+        <div style="flex:1">
+          <label>代理账号（可选，用于IP认证）</label>
+          <input id="pxApiUsername" placeholder="如 accessName / 用户名">
+        </div>
+        <div style="flex:1">
+          <label>代理密码（可选）</label>
+          <input id="pxApiPassword" type="password" placeholder="如 accessPassword / 密码">
+        </div>
+      </div>
+      <label>分配策略</label>
+      <select id="pxStrategy">
+        <option value="rotate">轮询（每个账号依次用不同 IP）</option>
+        <option value="sticky">按账号固定（同账号始终同一 IP）</option>
+        <option value="random">随机</option>
+      </select>
+      <label>缓存秒数（避免频繁提取被限流）</label>
+      <input id="pxTtl" type="number" min="10" step="10" value="60">
+    </div>
+    <div class="row">
+      <button class="btn" id="btnPxFetch">测试提取</button>
+      <button class="btn" id="btnPxView">查看当前代理</button>
+    </div>
+    <pre class="info-pre" id="pxResult" style="max-height:140px">尚未提取</pre>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnPxSave">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 单账号代理绑定 -->
+<div class="modal-mask" id="accProxyModal">
+  <div class="modal">
+    <h3>账号代理 <small id="apSub"></small></h3>
+    <div class="proxy-opts">
+      <label><input type="radio" name="apMode" value="__pool__"> 使用代理池自动分配（动态API提取）</label>
+    </div>
+    <div class="tip-text" id="apCurrent"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnApSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- H5独立登录绑定 -->
+<div class="modal-mask" id="h5BindModal">
+  <div class="modal">
+    <h3>绑定H5独立登录 <small id="h5Sub"></small></h3>
+    <div class="tip-text" id="h5Tip">H5独立登录不受APP单设备限制，绑定后订单列表可正常访问</div>
+    <div class="row">
+      <input type="text" id="h5Code" maxlength="8" placeholder="输入H5验证码">
+      <button class="btn" id="btnH5Send">发送H5验证码</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btnH5Bind">绑定H5</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="qrcode.js"></script>
+<script src="app.js">
+// 搜索防抖：输入停止300ms后才筛选，解决2000账号输入卡顿
+var searchTimer = null;
+function debounceSearch(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function(){
+    filterAccounts();
+  }, 300);
+}
+</script>
+
+
+
+
+
+
+
+
+
+<script>
+
+// 搜索防抖：输入停止300ms后才筛选，解决2000账号输入卡顿
+var searchTimer = null;
+function debounceSearch(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function(){
+    filterAccounts();
+  }, 300);
+}
+</script>
+
+<script>
+// 全量刷新按钮已删除，保留代码兼容，找不到元素就跳过
+if (document.getElementById('btnRefreshStatus')) {
+document.getElementById('btnRefreshStatus').addEventListener('click', async function() {
+    this.disabled = true;
+    const oldText = this.innerText;
+    this.innerText = '🔍 正在刷新...';
+    // 直接显示写死的弹窗，不用动态创建
+    const modal = document.getElementById('refreshBlockModal');
+    modal.style.display = 'flex';
+    document.getElementById('refreshProgressText').innerText = '准备中...';
+    document.getElementById('refreshProgressPct').innerText = '0%';
+    document.getElementById('refreshProgressBar').style.width = '0%';
+    document.getElementById('refreshCurrentAccount').innerText = '-';
+
+    // 启动后台刷新任务
+    fetch('/api/refresh_status_all', {method:'POST'}).then(r=>r.json());
+
+    // 轮询进度
+    const poll = setInterval(async () => {
+        try {
+            const p = await fetch('/api/refresh_status_progress').then(r=>r.json());
+            const data = p.data || {};
+            const done = data.done || 0;
+            const total = data.total || 1;
+            const pct = Math.round(done/total*100);
+            document.getElementById('refreshProgressText').innerText = `已完成 ${done} / ${total}`;
+            document.getElementById('refreshProgressPct').innerText = pct + '%';
+            document.getElementById('refreshProgressBar').style.width = pct + '%';
+            document.getElementById('refreshCurrentAccount').innerText = data.current || '-';
+            if(done >= total && total > 0) {
+                clearInterval(poll);
+                modal.style.display = 'none';
+                document.getElementById('btnRefreshStatus').disabled = false;
+                document.getElementById('btnRefreshStatus').innerText = oldText;
+                
+                // 后台批量查询所有账号地址，只执行一次
+                (async () => {
+                    try {
+                        const accounts = allAccounts || [];
+                        for (const acc of accounts) {
+                            try {
+                                await fetch(`/api/account/${acc.mobile}/address`);
+                            } catch(e) {}
+                        }
+                        loadAccounts();
+                    } catch(e) {}
+                })();
+                
+                toast(`账号状态刷新完成，地址正在后台更新`, "ok");
+                loadAccounts();
+            }
+        } catch(e) {
+            console.error(e);
+        }
+    }, 500);
+});
+} // 全量刷新按钮已删除的兼容闭合
+
+// 搜索防抖：输入停止300ms后才筛选，解决2000账号输入卡顿
+var searchTimer = null;
+function debounceSearch(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function(){
+    filterAccounts();
+  }, 300);
+}
+</script>
+
+
+<!-- 写死的全屏模态进度弹窗，初始隐藏 -->
+<div id="refreshBlockModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:999999;align-items:center;justify-content:center;">
+    <div style="width:420px;padding:24px;background:#fff;border-radius:8px;">
+        <h3 style="margin-top:0;text-align:center;">正在刷新账号状态</h3>
+        <p style="text-align:center;color:#909399;font-size:12px;margin:8px 0 20px;">刷新过程中请勿操作其他按钮，请耐心等待</p>
+        <div style="margin:16px 0;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:#606266;margin-bottom:8px;">
+                <span id="refreshProgressText">准备中...</span>
+                <span id="refreshProgressPct">0%</span>
+            </div>
+            <div style="width:100%;height:10px;background:#f0f2f5;border-radius:5px;overflow:hidden;">
+                <div id="refreshProgressBar" style="width:0%;height:100%;background:#409eff;"></div>
+            </div>
+        </div>
+        <p style="font-size:12px;color:#909399;text-align:center;margin-bottom:0;">当前正在刷新：<span id="refreshCurrentAccount">-</span></p>
+    </div>
+</div>
+
+<script>
+// 账号管理下拉菜单
+document.addEventListener('DOMContentLoaded', function() {
+  var toggle = document.getElementById('btnAccountManage');
+  var dropdown = document.getElementById('accountManageDropdown');
+  if (toggle && dropdown) {
+    toggle.addEventListener('click', function(e) {
+      e.stopPropagation();
+      dropdown.classList.toggle('show');
+    });
+    // 点击其他地方关闭
+    document.addEventListener('click', function(e) {
+      if (!dropdown.contains(e.target) && e.target !== toggle) {
+        dropdown.classList.remove('show');
+      }
+    });
+    // 点击下拉菜单中的按钮后关闭菜单
+    dropdown.querySelectorAll('.nav-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        dropdown.classList.remove('show');
+      });
+    });
+  }
+});
+
+</script>
+
+<!-- 远程添加链接弹框 -->
+<div id="remoteLinkModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;justify-content:center;align-items:center;">
+  <div style="background:white;border-radius:12px;padding:24px;max-width:400px;width:90%;">
+    <h3 id="remoteLinkTitle" style="margin:0 0 16px 0;color:#333;">📱 远程添加账号</h3>
+    <p id="remoteLinkDesc" style="color:#666;font-size:14px;margin-bottom:12px;">把下面的链接发给朋友，手机打开即可添加账号</p>
+    <input type="text" id="remoteLinkInput" readonly style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:12px;box-sizing:border-box;">
+    <div style="margin-top:12px;padding:12px 14px;background:linear-gradient(135deg,#f5f7ff 0%,#eef2ff 100%);border:1px solid #e0e7ff;border-radius:10px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:13px;color:#334155;font-weight:500;">远程添加账号</div>
+        <div id="remoteSwitchLabel" style="font-size:12px;color:#16a34a;margin-top:2px;">已开启 · 他人可通过链接添加</div>
+      </div>
+      <label style="position:relative;display:inline-block;width:48px;height:26px;cursor:pointer;flex-shrink:0;">
+        <input type="checkbox" id="remoteSwitch" style="opacity:0;width:0;height:0;" onchange="toggleRemoteSwitch(this.checked)">
+        <span id="remoteSwitchSlider" style="position:absolute;inset:0;background:#22c55e;border-radius:26px;transition:.25s;box-shadow:inset 0 1px 3px rgba(0,0,0,.15);"></span>
+        <span id="remoteSwitchDot" style="position:absolute;top:3px;left:25px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 4px rgba(0,0,0,.2);"></span>
+      </label>
+    </div>
+    <div id="remoteSwitchTip" style="margin-top:8px;font-size:12px;color:#e67e22;display:none;">已关闭：他人打开链接将提示"远程登录已关闭"</div>
+    <div id="remoteQrWrap" style="display:none;margin-top:16px;text-align:center;">
+      <div id="remoteQrBox" style="display:inline-block;padding:12px;background:#fff;border:1px solid #eee;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.06);"></div>
+      <div style="margin-top:10px;color:#666;font-size:13px;">手机扫码直接访问</div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button onclick="copyRemoteLink()" style="flex:1;padding:10px;background:#667eea;color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">复制链接</button>
+      <button onclick="closeRemoteModal()" style="flex:1;padding:10px;background:#999;color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;">关闭</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+const resizeBar = document.getElementById("sidebarResize");
+const sidebar = document.getElementById("sidebar");
+const mainContent = document.querySelector(".main-content");
+let isResizing = false;
+resizeBar.addEventListener("mousedown", (e) => {isResizing = true;e.preventDefault();});
+document.addEventListener("mousemove", (e) => {if(!isResizing)return;const w=Math.max(180,Math.min(400,e.clientX));sidebar.style.width=w+"px";mainContent.style.marginLeft=w+"px";});
+document.addEventListener("mouseup", ()=>{isResizing=false;});
+</script>

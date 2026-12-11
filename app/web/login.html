@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iMT 管理系统 - 登录</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-box {
+    background: #fff; padding: 40px; border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); width: 400px; max-width: 92%;
+  }
+  .login-title { text-align: center; font-size: 28px; font-weight: bold; color: #333; margin-bottom: 8px; }
+  .login-subtitle { text-align: center; color: #999; margin-bottom: 28px; font-size: 14px; }
+  .form-group { margin-bottom: 20px; }
+  .form-label { display: block; font-size: 14px; color: #666; margin-bottom: 8px; }
+  .form-input {
+    width: 100%; padding: 12px 16px; border: 1px solid #e0e0e0; border-radius: 8px;
+    font-size: 16px; outline: none; transition: border-color 0.2s; background: #fff;
+  }
+  .form-input:focus { border-color: #667eea; }
+  .form-input:disabled { background: #f5f5f5; color: #999; }
+  .login-btn {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 500;
+    cursor: pointer; transition: opacity 0.2s; margin-top: 8px;
+  }
+  .login-btn:hover { opacity: 0.9; }
+  .login-btn:disabled { opacity: .6; cursor: not-allowed; }
+  .error-msg { color: #e74c3c; text-align: center; margin-top: 16px; font-size: 14px; display: none; }
+  .hint { margin-top: 20px; font-size: 12px; color: #b0b0b0; line-height: 1.9; text-align: center; }
+  .hint code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; color: #888; }
+  .hidden { display: none !important; }
+  .badge {
+    display: block; text-align: center; margin: -14px 0 22px;
+    font-size: 12px; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    border-radius: 20px; padding: 5px 0; letter-spacing: .5px;
+  }
+</style>
+</head>
+<body>
+  <div class="login-box">
+    <div class="login-title">iMT 管理系统</div>
+    <div class="login-subtitle" id="subtitle">请登录后使用</div>
+
+    <!-- 首次设置密码 -->
+    <div id="setupPane" class="hidden">
+      <div class="badge">首次使用 · 请设置访问密码</div>
+      <form id="setupForm">
+        <div class="form-group">
+          <label class="form-label">账户</label>
+          <input type="text" class="form-input" id="setupUser" value="admin" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">设置密码（至少 6 位）</label>
+          <input type="password" class="form-input" id="setupPwd1" placeholder="请输入新密码" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label">确认密码</label>
+          <input type="password" class="form-input" id="setupPwd2" placeholder="再次输入新密码" autocomplete="new-password">
+        </div>
+        <button type="submit" class="login-btn" id="setupBtn">设置密码并进入系统</button>
+        <div class="error-msg" id="setupMsg"></div>
+      </form>
+    </div>
+
+    <!-- 登录 -->
+    <div id="loginPane" class="hidden">
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label">用户名</label>
+          <input type="text" class="form-input" id="username" placeholder="请输入用户名" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">密码</label>
+          <input type="password" class="form-input" id="password" placeholder="请输入密码" autocomplete="current-password">
+        </div>
+        <button type="submit" class="login-btn" id="loginBtn">登 录</button>
+        <div class="error-msg" id="errorMsg"></div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var state = { initialized: false, logged_in: false, username: 'admin' };
+
+  function $(id) { return document.getElementById(id); }
+  function show(id) { $(id).classList.remove('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); }
+
+  function tip(id, text) {
+    var el = $(id);
+    el.textContent = text || '';
+    el.style.display = text ? 'block' : 'none';
+  }
+
+  async function api(method, path, body) {
+    var opt = { method: method, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' };
+    if (body) opt.body = JSON.stringify(body);
+    var r = await fetch(path, opt);
+    var d = await r.json().catch(function () { return {}; });
+    return d || {};
+  }
+
+  async function boot() {
+    try {
+      var d = await api('GET', '/api/auth/state');
+      var s = d.data || {};
+      state.initialized = !!s.initialized;
+      state.logged_in = !!s.logged_in;
+      state.username = s.username || 'admin';
+    } catch (e) { state.initialized = false; }
+
+    if (state.initialized && state.logged_in) {
+      location.replace('/');
+      return;
+    }
+
+    if (!state.initialized) {
+      // 首次使用：设置密码
+      hide('loginPane');
+      show('setupPane');
+      $('subtitle').textContent = '首次使用，请设置访问密码';
+      setTimeout(function () { $('setupPwd1').focus(); }, 150);
+    } else {
+      // 已设置过密码：登录
+      hide('setupPane');
+      show('loginPane');
+      $('subtitle').textContent = '请登录后使用';
+      $('username').value = state.username || 'admin';
+      setTimeout(function () { $('password').focus(); }, 150);
+    }
+  }
+
+  // 首次设置密码
+  $('setupForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var p1 = $('setupPwd1').value;
+    var p2 = $('setupPwd2').value;
+    tip('setupMsg', '');
+    if (p1.length < 6) return tip('setupMsg', '密码至少 6 位');
+    if (p1 !== p2) return tip('setupMsg', '两次输入的密码不一致');
+    var btn = $('setupBtn');
+    btn.disabled = true; btn.textContent = '正在设置...';
+    try {
+      var d = await api('POST', '/api/auth/setup', { password: p1 });
+      if (d.ok) {
+        btn.textContent = '设置成功，正在进入系统…';
+        setTimeout(function () { location.replace('/'); }, 600);
+        return;
+      }
+      tip('setupMsg', d.message || '设置失败');
+    } catch (err) {
+      tip('setupMsg', '网络错误：' + err.message);
+    }
+    btn.disabled = false; btn.textContent = '设置密码并进入系统';
+  });
+
+  // 登录
+  $('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var user = ($('username').value || 'admin').trim();
+    var pwd = $('password').value;
+    tip('errorMsg', '');
+    if (!pwd) return tip('errorMsg', '请输入密码');
+    var btn = $('loginBtn');
+    btn.disabled = true; btn.textContent = '登录中...';
+    try {
+      var d = await api('POST', '/api/user/login', { username: user, password: pwd });
+      if (d.ok) {
+        btn.textContent = '登录成功，正在进入…';
+        var redirect = new URLSearchParams(location.search).get('redirect') || '/';
+        setTimeout(function () { location.replace(redirect); }, 400);
+        return;
+      }
+      if (d.code === 'NEED_SETUP') {
+        location.reload();
+        return;
+      }
+      tip('errorMsg', d.message || '用户名或密码不正确');
+    } catch (err) {
+      tip('errorMsg', '网络错误：' + err.message);
+    }
+    btn.disabled = false; btn.textContent = '登 录';
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

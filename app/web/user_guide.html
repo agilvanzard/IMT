@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>功能介绍 · iMT 管理器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+         background: #f0f4f8; color: #1e293b; padding: 24px 16px 40px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 22px; }
+  .back { background: #fff; border: 1px solid #cbd5e1; color: #334155; border-radius: 9px;
+          padding: 8px 16px; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .back:hover { border-color: #6366f1; color: #6366f1; }
+  .hero { background: linear-gradient(135deg,#6366f1,#8b5cf6); color: #fff; border-radius: 14px;
+          padding: 22px 24px; margin-bottom: 18px; }
+  .hero h2 { font-size: 18px; margin-bottom: 8px; }
+  .hero p { font-size: 13px; line-height: 1.9; opacity: .95; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h3 { font-size: 15px; color: #4338ca; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .card ul { list-style: none; }
+  .card li { font-size: 13px; color: #475569; line-height: 1.9; padding-left: 14px; position: relative; }
+  .card li::before { content: '·'; position: absolute; left: 2px; color: #818cf8; font-weight: 700; }
+  .card li b { color: #1e293b; }
+  .tip { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 16px 18px; margin-top: 16px; }
+  .tip h3 { color: #b45309; font-size: 14px; margin-bottom: 8px; }
+  .tip p { font-size: 13px; color: #78350f; line-height: 1.9; }
+  .foot { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>📖 iMT 管理器 · 功能介绍</h1>
+    <a class="back" href="/">← 返回管理器</a>
+  </div>
+
+  <div class="hero">
+    <h2>i茅台 多账号管理工具 v6.x</h2>
+    <p>
+      一套完整的 i茅台 账号管理方案：账号登录与批量导入、订单查询与物流、收货地址管理、
+      实名认证、代理池、远程帮他人添加账号、数据备份与回收站。
+      <br>所有平台请求走真实客户端协议（App / H5 双域），支持代理池防关联。
+    </p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>👤 账号管理</h3>
+      <ul>
+        <li><b>添加账号</b>：手机号 + 验证码登录，自动绑定 H5 会话</li>
+        <li><b>导入账号</b>：支持 JSON / 简化格式 / 传统文本格式 / 账号串（@@@ 分隔）</li>
+        <li><b>导出 token</b>：简化 / 完整（10 字段传图格式）/ 原JSON / CSV / xlsx</li>
+        <li><b>分组管理</b>：新建、改名、删除、拖拽排序、卡片下拉直改</li>
+        <li><b>备注</b>：卡片/列表直接编辑，随账号保存</li>
+        <li><b>删除账号</b>：移入回收站，可随时恢复（不向平台注销）</li>
+        <li><b>注销账号</b>：向平台申请注销（不可逆，谨慎操作）</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>📦 订单管理</h3>
+      <ul>
+        <li><b>订单列表</b>：按账号查全部订单，支持分页</li>
+        <li><b>订单详情</b>：商品、金额、收货人、门店、时间线</li>
+        <li><b>查看物流</b>：顺丰单号 + 完整轨迹（快递订单）</li>
+        <li><b>取消订单</b>：选择取消原因提交（待付款订单可用）</li>
+        <li><b>确认收货</b>：待收货订单一键确认</li>
+        <li><b>电子发票 / 电子销售单</b>：打开平台票据；长按电子发票 3 秒可重开</li>
+        <li><b>订单物流批量查询</b>：多账号批量查物流，导出 CSV</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>🏠 收货地址</h3>
+      <ul>
+        <li><b>地址查询 / 新增 / 编辑 / 删除</b>：按账号管理收货地址</li>
+        <li><b>批量地址</b>：一次给多个账号加地址（支持 Excel/CSV 解析）</li>
+        <li><b>地址生成器</b>：随机生成「小区+楼栋+单元+门牌」格式地址</li>
+        <li><b>刷新地址</b>：与平台同步（手机上删改了地址，这里刷新即可）</li>
+        <li><b>批量清空地址</b>：勾选账号一键清空全部地址</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>🪪 实名认证</h3>
+      <ul>
+        <li><b>实名信息查询</b>：查看账号实名状态</li>
+        <li><b>实名提交</b>：给未实名账号提交姓名+身份证</li>
+        <li><b>批量实名提交</b>：多个账号一次提交</li>
+        <li><b>找回身份</b>：实名信息缺失时提交找回申请</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>🌐 代理池</h3>
+      <ul>
+        <li><b>动态 API 提取</b>：填提取链接，自动拉取代理并预检</li>
+        <li><b>分配策略</b>：轮询 / 按账号固定 / 随机</li>
+        <li><b>缓存秒数</b>：避免频繁提取被代理商限流</li>
+        <li><b>测试提取 / 查看当前代理</b>：确认代理可用</li>
+        <li>导入账号后自动从池里分配代理</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>🔧 账号运维</h3>
+      <ul>
+        <li><b>刷新状态 / 刷新地址</b>：同一按钮两阶段循环</li>
+        <li><b>顶号检测</b>：识别账号是否被其他设备登录</li>
+        <li><b>清理过期</b>：批量清理 token 过期的账号</li>
+        <li><b>状态筛选</b>：全部/顶号/注销/过期/有地址/未实名</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>💾 备份与恢复</h3>
+      <ul>
+        <li><b>立即备份</b>：手动创建数据快照（自动保留最近 20 份）</li>
+        <li><b>恢复备份</b>：整库回滚到某个时间点（恢复前自动保留当前）</li>
+        <li><b>下载 / 删除备份</b>：备份文件可下载到本地保存</li>
+        <li><b>恢复账号（回收站）</b>：单独找回被删除的账号</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>📱 远程添加账号</h3>
+      <ul>
+        <li>生成链接发给客户/朋友，手机打开即可添加</li>
+        <li>五步流程：手机号 → 验证码 → 实名 → 地址 → 完成</li>
+        <li>填完自动同步到电脑端账号列表（自动归入指定分组）</li>
+        <li>1 小时内有效，过期自动清理</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>🚚 顺丰 & 客服</h3>
+      <ul>
+        <li><b>顺丰查询 / 核验入口</b>：物流查询与溯源码核验页面</li>
+        <li><b>在线客服</b>：内嵌 i茅台客服（登录态自动注入）</li>
+        <li>内嵌聊天无响应时，点弹窗右上角「打开官方页面」走官方通道</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tip">
+    <h3>⚠️ 常见问题</h3>
+    <p>
+      <b>1. 发码/登录频繁失败？</b> 平台有频率限制，同一手机号间隔 1-2 分钟再试；确认代理池可用（代理失效会导致请求失败）。<br>
+      <b>2. 提示「登录已过期 / token expired」？</b> 该账号 token 过期，重新发码登录一次即可恢复。<br>
+      <b>3. 提示「已在其他设备登录（顶号）」？</b> 该号在手机上登录过，管理器的 App 会话被顶掉。地址查询/编辑等 H5 功能仍可用，但要操作订单等 App 功能需先在本管理器重新登录把号顶回来。<br>
+      <b>4. 删除了账号怎么办？</b> 左侧「恢复账号」→ 回收站里勾选 → 恢复即可（注销的账号无法恢复）。<br>
+      <b>5. 页面显示异常/空白？</b> 按 Ctrl+F5 强制刷新（前端更新后浏览器缓存可能还是旧版）。
+    </p>
+  </div>
+
+  <div class="foot">iMT 管理器 · 个人开发的账号管理工具，通过 i茅台 平台接口实现功能，非官方产品</div>
+</div>
+</body>
+</html>
