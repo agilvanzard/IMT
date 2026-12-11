@@ -66,6 +66,14 @@
   <sub>多账号批量查询物流，支持顺丰单号与完整轨迹</sub>
 </p>
 
+### 订单列表
+
+<p align="center">
+  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-6-orders.png" width="820" alt="订单列表">
+  <br>
+  <sub>多账号订单列表：订单号 / 下单时间 / 配送方式 / 商品 / 数量 / 金额 / 门店 / 状态，一键查看详情与操作（图中号码均为演示假数据）</sub>
+</p>
+
 ### 远程添加账号（手机端）
 
 <p align="center">
