@@ -1,7 +1,7 @@
 # iMT 管理器 · i茅台多账号管理工具
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-1-main.png" width="820" alt="iMT 管理器主界面">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/01-main-windows.png?raw=true" width="820" alt="iMT 管理器主界面">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 ### 首次启动 · 免责声明
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-1-main.png" width="780" alt="首次启动免责声明">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/01-main-windows.png?raw=true" width="780" alt="首次启动免责声明">
   <br>
   <sub>首次打开需阅读并同意免责声明（保存在浏览器 localStorage，只需一次）</sub>
 </p>
@@ -45,7 +45,7 @@
 ### 功能介绍页
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-3-features.png" width="780" alt="功能介绍页">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/03-features.png?raw=true" width="780" alt="功能介绍页">
   <br>
   <sub>内置功能介绍页，离线可查所有模块用法</sub>
 </p>
@@ -53,7 +53,7 @@
 ### Linux 部署 · 访问密码
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-2-login.png" width="620" alt="首次设置访问密码">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/02-login-linux.png?raw=true" width="620" alt="首次设置访问密码">
   <br>
   <sub>Linux 启动脚本默认开启访问密码：首次设置，之后 admin + 密码登录</sub>
 </p>
@@ -61,7 +61,7 @@
 ### 订单物流批量查询
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-5-logistics.png" width="780" alt="订单物流批量查询">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/05-order-logistics.png?raw=true" width="780" alt="订单物流批量查询">
   <br>
   <sub>多账号批量查询物流，支持顺丰单号与完整轨迹</sub>
 </p>
@@ -69,7 +69,7 @@
 ### 订单列表
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-6-orders.png" width="820" alt="订单列表">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/06-orders.png?raw=true" width="820" alt="订单列表">
   <br>
   <sub>多账号订单列表：订单号 / 下单时间 / 配送方式 / 商品 / 数量 / 金额 / 门店 / 状态，一键查看详情与操作（图中号码均为演示假数据）</sub>
 </p>
@@ -77,7 +77,7 @@
 ### 订单详情
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-7-order-detail.png" width="640" alt="订单详情">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/07-order-detail.png?raw=true" width="640" alt="订单详情">
   <br>
   <sub>订单详情：商品 / 金额 / 收货信息 / 自提点 / 下单·支付·提货时间，支持电子发票、电子销售单、查看物流（图中姓名、手机号、地址、订单号、时间均为演示假数据）</sub>
 </p>
@@ -85,7 +85,7 @@
 ### 远程添加账号（手机端）
 
 <p align="center">
-  <img src="https://github.com/agilvanzard/IMT/releases/download/v6.5/shot-4-remote.png" width="460" alt="远程添加账号">
+  <img src="https://github.com/agilvanzard/IMT/blob/main/screenshots/04-remote.png?raw=true" width="460" alt="远程添加账号">
   <br>
   <sub>电脑生成链接/二维码，手机打开即可五步添加账号，结果自动同步回电脑</sub>
 </p>
