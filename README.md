@@ -108,6 +108,17 @@
 
 ---
 
+## 📦 下载
+
+| 平台 | 文件 | 说明 |
+|---|---|---|
+| **Windows** | [imt-manager-windows-v6.5.zip](https://github.com/agilvanzard/IMT/releases/download/v6.5/imt-manager-windows-v6.5.zip)（20 MB） | 自带便携 Python，解压双击 imt-启动.cmd |
+| **Linux** | [imt-manager-linux-v6.5.zip](https://github.com/agilvanzard/IMT/releases/download/v6.5/imt-manager-linux-v6.5.zip)（1.1 MB） | 需系统 Python 3.8+，./imt-启动.sh 启动 |
+
+> 也可以直接访问 [Releases 页面](https://github.com/agilvanzard/IMT/releases) 查看所有版本。
+
+---
+
 ## 🚀 快速开始
 
 ### Windows
